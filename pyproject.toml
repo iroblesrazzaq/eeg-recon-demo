@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "eeg-recon-demo"
+version = "0.1.0"
+description = "EEG FM live reconstruction demo with FastAPI backend and Streamlit UI"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.110",
+  "uvicorn>=0.23",
+  "numpy>=1.24",
+  "scipy>=1.10",
+  "streamlit>=1.30",
+  "pydantic>=2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+  "httpx>=0.26",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["eeg_recon_demo*"]
+exclude = ["data*", "tests*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

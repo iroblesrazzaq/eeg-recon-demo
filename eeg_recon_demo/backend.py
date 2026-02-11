@@ -423,6 +423,13 @@ class BackendService:
                 "raw_plot_delay_samples": cfg.viz.raw_plot_delay_samples,
                 "valid_wsum_threshold": cfg.viz.valid_wsum_threshold,
             },
+            "preproc": {
+                "notch_hz": cfg.preproc.notch_hz,
+                "bandpass_hz": list(cfg.preproc.bandpass_hz) if cfg.preproc.bandpass_hz is not None else None,
+                "reref": cfg.preproc.reref,
+                "resample_hz": cfg.preproc.resample_hz,
+                "effective_fs_hz": fs_hz,
+            },
             "history": history,
         }
 

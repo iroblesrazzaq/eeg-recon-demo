@@ -75,9 +75,9 @@ def _line_chart(
         var_name="series",
         value_name="value",
     )
-    y = alt.Y("value:Q")
+    y = alt.Y("value:Q", title="microvolts (uV)")
     if fixed_axis:
-        y = alt.Y("value:Q", scale=alt.Scale(domain=[y_min, y_max]))
+        y = alt.Y("value:Q", title="microvolts (uV)", scale=alt.Scale(domain=[y_min, y_max]))
     chart = (
         alt.Chart(plot_df)
         .mark_line()
@@ -118,7 +118,7 @@ def main() -> None:
         seconds = st.slider("Seconds", min_value=10, max_value=20, value=10)
         decimate = st.slider("Decimate", min_value=1, max_value=10, value=1)
         auto_refresh = st.checkbox("Auto refresh", value=True)
-        fixed_signal_axis = st.checkbox("Fixed signal y-axis", value=True)
+        fixed_signal_axis = st.checkbox("Fixed signal y-axis", value=False)
         signal_y_min = st.number_input("Signal y-min", value=-2.0, step=0.1)
         signal_y_max = st.number_input("Signal y-max", value=2.0, step=0.1)
         single_overlay = st.checkbox("Single-channel overlay", value=True)
@@ -218,6 +218,10 @@ def main() -> None:
     k4.metric("ttt_phase", str(metrics.get("ttt_phase", "unknown")))
     st.caption(f"dropped_samples: {metrics.get('dropped_samples', 0)}")
 
+    preproc_cfg = state.get("preproc", {})
+    with st.expander("Preprocessing (read-only)", expanded=False):
+        st.json(preproc_cfg)
+
     channels = state.get("channels", [])
     signals = state.get("signals", {})
     raw = np.asarray(signals.get("raw_aligned", []), dtype=np.float32)
@@ -231,7 +235,26 @@ def main() -> None:
         overlay_compare_count=overlay_compare_count,
     )
 
+    effective_fixed_signal_axis = fixed_signal_axis
+    if fixed_signal_axis:
+        finite_values: list[np.ndarray] = []
+        if raw.size > 0:
+            finite_values.append(raw[np.isfinite(raw)])
+        if preproc.size > 0:
+            finite_values.append(preproc[np.isfinite(preproc)])
+        if finite_values:
+            stacked = np.concatenate(finite_values) if len(finite_values) > 1 else finite_values[0]
+            if stacked.size > 0:
+                data_min = float(np.min(stacked))
+                data_max = float(np.max(stacked))
+                if data_min < float(signal_y_min) or data_max > float(signal_y_max):
+                    st.info(
+                        "Signal values exceed fixed y-axis bounds. Using auto y-axis for visibility."
+                    )
+                    effective_fixed_signal_axis = False
+
     st.subheader("FM Overlay (Preproc vs Base FM vs TTT SSL)")
+    st.caption("Signal units: microvolts (uV)")
     for i in overlay_idxs:
         ch = channels[i]
         if i >= preproc.shape[0]:
@@ -246,7 +269,7 @@ def main() -> None:
         st.caption(ch)
         _line_chart(
             df,
-            fixed_axis=fixed_signal_axis,
+            fixed_axis=effective_fixed_signal_axis,
             y_min=float(signal_y_min),
             y_max=float(signal_y_max),
         )
@@ -265,7 +288,7 @@ def main() -> None:
         st.caption(ch)
         _line_chart(
             df,
-            fixed_axis=fixed_signal_axis,
+            fixed_axis=effective_fixed_signal_axis,
             y_min=float(signal_y_min),
             y_max=float(signal_y_max),
         )
